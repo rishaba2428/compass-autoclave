@@ -48,6 +48,34 @@ function setupLevel(i) {
   trays = []; storms = []; parts = []; floats = [];
   active = 0; score = 0; timeLeft = cfg.time; strikes = 0; sterilized = 0; combo = 0; bestCombo = 0; chainT = 0;
 }
+function valvePos(rig, i) {
+  const a = rad(rig.angles[i]);
+  return { x: rig.x + Math.sin(a) * rig.R, y: rig.y - Math.cos(a) * rig.R };
+}
+function rrect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawRig(rig, k) {
+  const act = k === active;
+  const a = rad(norm(rig.aim + rig.decl)) - Math.PI / 2;
+  ctx.save(); ctx.translate(rig.x, rig.y);
+  ctx.strokeStyle = 'rgba(20,48,63,.25)'; ctx.lineWidth = 1; ctx.setLineDash([5, 6]);
+  ctx.beginPath(); ctx.arc(0, 0, rig.R, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = act ? 'rgba(181,138,46,.5)' : 'rgba(181,138,46,.25)'; ctx.lineWidth = 3;
+  for (let i = 0; i < rig.n; i++) { const v = valvePos(rig, i); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(v.x - rig.x, v.y - rig.y); ctx.stroke(); }
+  for (let i = 0; i < rig.n; i++) { const v = valvePos(rig, i); ctx.beginPath(); ctx.arc(v.x - rig.x, v.y - rig.y, 10, 0, Math.PI * 2); ctx.fillStyle = COL.paper; ctx.fill(); ctx.strokeStyle = COL.brassDark; ctx.lineWidth = 2; ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fillStyle = COL.navy; ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = act ? COL.brass : '#6d6a55'; ctx.stroke();
+  const len = rig.R - 34;
+  ctx.save(); ctx.rotate(a + Math.PI / 2);
+  ctx.beginPath(); ctx.moveTo(0, -len); ctx.lineTo(6, -22); ctx.lineTo(0, 14); ctx.lineTo(-6, -22); ctx.closePath();
+  ctx.fillStyle = act ? COL.danger : '#8a979e'; ctx.fill(); ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fillStyle = COL.brass; ctx.fill();
+  ctx.restore();
+}
 setupLevel(0);
 
 /* ------------------------------------------------------------------- audio */
@@ -108,4 +136,5 @@ const bg = (() => {
 })();
 
 ctx.drawImage(bg, 0, 0);
+rigs.forEach(drawRig);
 })();
