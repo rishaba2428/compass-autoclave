@@ -25,6 +25,31 @@ const angDiff = (a, b) => ((a - b + 540) % 360 + 360) % 360 - 180;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+const LEVELS = [
+  {
+    name: 'Calm Shoals', quota: 10, time: 28, maxTime: 50, strikes: 3,
+    rigs: [{ x: 480, y: 325, R: 175, n: 8 }],
+    tol: 13, band: 28, speed: [0.8, 1.3], maxActive: 3, perRig: 3,
+    spawnEvery: 1.1, lifetime: 0, storms: 0, chain: 6.5, bonusBase: 1.6
+  }
+];
+
+let levelIndex = 0, cfg = LEVELS[0];
+let rigs = [], trays = [], storms = [], parts = [], floats = [];
+let mode = 'menu', t = 0, active = 0;
+let score = 0, timeLeft = 0, strikes = 0, sterilized = 0, combo = 0, bestCombo = 0, chainT = 0;
+
+function setupLevel(i) {
+  levelIndex = i; cfg = LEVELS[i];
+  rigs = cfg.rigs.map((r, k) => ({
+    id: k, x: r.x, y: r.y, R: r.R, n: r.n, aim: 0, decl: 0,
+    angles: Array.from({ length: r.n }, (_, j) => j * 360 / r.n)
+  }));
+  trays = []; storms = []; parts = []; floats = [];
+  active = 0; score = 0; timeLeft = cfg.time; strikes = 0; sterilized = 0; combo = 0; bestCombo = 0; chainT = 0;
+}
+setupLevel(0);
+
 /* ------------------------------------------------------------------- audio */
 let AC = null, muted = false;
 function tone(f, d, type = 'sine', v = 0.07, slide = 0) {
