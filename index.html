@@ -9,6 +9,20 @@
 <body>
   <main id="stage">
     <canvas id="game" width="960" height="600" aria-label="Compass Autoclave game board"></canvas>
+
+    <div id="overlay" class="overlay show">
+      <div class="card">
+        <p class="kicker" id="ovKicker"></p>
+        <h1 id="ovTitle"></h1>
+        <p class="body" id="ovBody"></p>
+        <div class="stats" id="ovStats"></div>
+        <div class="btns">
+          <button id="ovPrimary" class="primary"></button>
+          <button id="ovSecondary" class="secondary" hidden></button>
+        </div>
+        <p class="keys" id="ovKeys"></p>
+      </div>
+    </div>
   </main>
 </body>
 </html>
