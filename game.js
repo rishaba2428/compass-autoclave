@@ -25,6 +25,20 @@ const angDiff = (a, b) => ((a - b + 540) % 360 + 360) % 360 - 180;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+/* ------------------------------------------------------------------- audio */
+let AC = null, muted = false;
+function tone(f, d, type = 'sine', v = 0.07, slide = 0) {
+  if (muted) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain(), n = AC.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f, n);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), n + d);
+    g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(0.0001, n + d);
+    o.connect(g); g.connect(AC.destination); o.start(n); o.stop(n + d);
+  } catch (e) { /* audio unavailable */ }
+}
+
 /* ------------------------------------------------------------- background */
 const bg = (() => {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
