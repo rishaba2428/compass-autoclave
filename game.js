@@ -426,6 +426,26 @@ function updateRules(dt) {
 }
 
 
+function drawStorm(s) {
+  ctx.save(); ctx.translate(s.x, s.y);
+  const g = ctx.createRadialGradient(0, 0, s.r * 0.1, 0, 0, s.r);
+  g.addColorStop(0, 'rgba(70,44,120,.55)'); g.addColorStop(0.7, 'rgba(91,63,140,.34)'); g.addColorStop(1, 'rgba(91,63,140,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, s.r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(235,225,255,.55)'; ctx.lineWidth = 2;
+  for (let arm = 0; arm < 3; arm++) {
+    ctx.beginPath();
+    for (let u = 0; u <= 1.001; u += 0.05) {
+      const aa = u * 3.2 + t * s.spin + arm * Math.PI * 2 / 3, rr = s.r * 0.78 * u;
+      u === 0 ? ctx.moveTo(0, 0) : ctx.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr);
+    }
+    ctx.stroke();
+  }
+  ctx.setLineDash([4, 6]); ctx.strokeStyle = 'rgba(91,63,140,.8)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(0, 0, s.r * 0.8, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+  ctx.restore();
+}
+
+
 function hint() {
   if (mode === 'menu') return '';
   if (levelIndex === 0) {
