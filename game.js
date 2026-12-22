@@ -426,6 +426,76 @@ function updateRules(dt) {
 }
 
 
+function hint() {
+  if (mode === 'menu') return '';
+  if (levelIndex === 0) {
+    if (fired === 0) return 'Aim the needle at a tray: move the mouse or use ← / →. Click or press Space to vent.';
+    if (sterilized === 0) return 'Vent when the white gauge dot is inside the green band. Outside it, the tray ruptures.';
+    if (sterilized < 3) return 'Each clean pass adds seconds to the countdown. Keep passing quickly to build a chain.';
+    if (sterilized < 6) return 'The tray marked ↻ is next clockwise from your last pass. Venting it earns a cycle bonus.';
+    return 'Three ruptures end the run. Stay near the middle of the green band for a bonus.';
+  }
+  return `Switch rigs: 1–${rigs.length}, Tab or click a hub. Storms fog valves and bend the needle. Trays overheat if left too long.`;
+}
+
+function drawHUD() {
+  // top bar
+  ctx.fillStyle = COL.navy; ctx.fillRect(0, 0, W, 54);
+  ctx.fillStyle = COL.brass; ctx.fillRect(0, 54, W, 3);
+  ctx.textBaseline = 'middle';
+
+  ctx.fillStyle = COL.paper; ctx.textAlign = 'left';
+  ctx.font = `bold 18px ${SERIF}`; ctx.fillText(`Level ${levelIndex + 1}/${LEVELS.length}: ${cfg.name}`, 18, 19);
+  ctx.font = `14px ${MONO}`; ctx.fillStyle = '#b9ccd0';
+  ctx.fillText(`Trays ${sterilized}/${cfg.quota}`, 18, 40);
+
+  // countdown
+  const low = timeLeft < 8;
+  ctx.textAlign = 'center';
+  ctx.font = `bold 30px ${MONO}`; ctx.fillStyle = low && Math.floor(t * 4) % 2 === 0 ? '#ff8a73' : COL.paper;
+  ctx.fillText(Math.max(0, timeLeft).toFixed(1) + 's', W / 2, 21);
+  ctx.fillStyle = 'rgba(232,239,230,.18)'; ctx.fillRect(W / 2 - 110, 40, 220, 7);
+  ctx.fillStyle = low ? COL.danger : COL.safe; ctx.fillRect(W / 2 - 110, 40, 220 * clamp(timeLeft / cfg.maxTime, 0, 1), 7);
+
+  ctx.textAlign = 'right'; ctx.fillStyle = COL.paper; ctx.font = `bold 22px ${MONO}`;
+  ctx.fillText(String(score), W - 18, 19);
+  ctx.font = `14px ${MONO}`; ctx.fillStyle = '#b9ccd0'; ctx.fillText('score', W - 18, 40);
+
+  // strikes
+  ctx.textAlign = 'left'; ctx.font = `italic 14px ${SERIF}`; ctx.fillStyle = COL.ink;
+  ctx.fillText('Ruptures', 16, 76);
+  for (let i = 0; i < cfg.strikes; i++) {
+    ctx.beginPath(); ctx.arc(94 + i * 20, 76, 7, 0, Math.PI * 2);
+    ctx.fillStyle = i < strikes ? COL.danger : 'rgba(20,48,63,.15)'; ctx.fill();
+    ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  // chain meter
+  ctx.textAlign = 'right'; ctx.font = `italic 14px ${SERIF}`; ctx.fillStyle = COL.ink;
+  ctx.fillText(combo > 0 ? `Chain ×${combo}` : 'No chain', W - 18, 76);
+  ctx.fillStyle = 'rgba(20,48,63,.15)'; ctx.fillRect(W - 138, 86, 120, 6);
+  if (combo > 0) { ctx.fillStyle = COL.brass; ctx.fillRect(W - 138, 86, 120 * clamp(chainT / cfg.chain, 0, 1), 6); }
+
+  // bottom hint
+  const h = hint();
+  if (h) {
+    ctx.fillStyle = 'rgba(15,36,49,.88)'; ctx.fillRect(0, H - 34, W, 34);
+    ctx.fillStyle = COL.paper; ctx.font = `14px ${SERIF}`; ctx.textAlign = 'center';
+    ctx.fillText(h, W / 2, H - 17);
+  }
+
+  // level banner
+  if (banner > 0 && mode === 'playing') {
+    ctx.globalAlpha = clamp(banner, 0, 1);
+    ctx.fillStyle = 'rgba(15,36,49,.82)'; ctx.fillRect(0, 250, W, 90);
+    ctx.fillStyle = COL.paper; ctx.textAlign = 'center';
+    ctx.font = `bold 34px ${SERIF}`; ctx.fillText(`Level ${levelIndex + 1}: ${cfg.name}`, W / 2, 285);
+    ctx.font = `italic 16px ${SERIF}`; ctx.fillStyle = '#b9ccd0';
+    ctx.fillText(`Sterilize ${cfg.quota} trays before the countdown ends`, W / 2, 315);
+    ctx.globalAlpha = 1;
+  }
+}
+
+
 ctx.drawImage(bg, 0, 0);
 rigs.forEach(drawRig);
 })();
