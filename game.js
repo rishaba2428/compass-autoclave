@@ -43,6 +43,12 @@ const LEVELS = [
     rigs: [{ x: 225, y: 405, R: 100, n: 6 }, { x: 735, y: 405, R: 100, n: 6 }, { x: 480, y: 225, R: 100, n: 6 }],
     tol: 10, band: 22, speed: [1.1, 1.8], maxActive: 5, perRig: 2,
     spawnEvery: 0.9, lifetime: 16, storms: 3, chain: 5, bonusBase: 1.5
+  },
+  {
+    name: 'Magnetic Maelstrom', quota: 22, time: 32, maxTime: 55, strikes: 3,
+    rigs: [{ x: 225, y: 405, R: 100, n: 7 }, { x: 735, y: 405, R: 100, n: 7 }, { x: 480, y: 225, R: 100, n: 7 }],
+    tol: 9, band: 20, speed: [1.25, 1.95], maxActive: 5, perRig: 2,
+    spawnEvery: 0.8, lifetime: 14, storms: 4, chain: 4.5, bonusBase: 1.4
   }
 ];
 
