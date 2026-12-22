@@ -37,6 +37,12 @@ const LEVELS = [
     rigs: [{ x: 280, y: 325, R: 130, n: 6 }, { x: 680, y: 325, R: 130, n: 6 }],
     tol: 11, band: 25, speed: [0.95, 1.5], maxActive: 4, perRig: 2,
     spawnEvery: 1.0, lifetime: 18, storms: 2, chain: 5.8, bonusBase: 1.55
+  },
+  {
+    name: 'Declination Straits', quota: 18, time: 34, maxTime: 55, strikes: 3,
+    rigs: [{ x: 225, y: 405, R: 100, n: 6 }, { x: 735, y: 405, R: 100, n: 6 }, { x: 480, y: 225, R: 100, n: 6 }],
+    tol: 10, band: 22, speed: [1.1, 1.8], maxActive: 5, perRig: 2,
+    spawnEvery: 0.9, lifetime: 16, storms: 3, chain: 5, bonusBase: 1.5
   }
 ];
 
