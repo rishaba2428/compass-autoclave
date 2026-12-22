@@ -88,6 +88,31 @@ function cycleTarget() {
 
 /* ------------------------------------------------------------ game actions */
 
+function addFloat(x, y, text, col, size = 18) {
+  floats.push({ x, y, text, col, life: 1.3, size });
+}
+function puff(x, y, n, col, spd = 70) {
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, Math.PI * 2), s = rnd(10, spd);
+    parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 10, life: rnd(0.5, 1.0), max: 1, r: rnd(3, 8), col });
+  }
+}
+
+
+function switchRig(k) {
+  if (k === active || k < 0 || k >= rigs.length) return;
+  active = k; tone(420, 0.06, 'square', 0.03);
+  if (mouse.in) aimAt(mouse.x, mouse.y);
+}
+
+function aimAt(x, y) {
+  const rig = rigs[active];
+  const dx = x - rig.x, dy = y - rig.y;
+  if (Math.hypot(dx, dy) < 20) return;
+  rig.aim = norm(Math.atan2(dx, -dy) * 180 / Math.PI);
+}
+
+
 function setupLevel(i) {
   levelIndex = i; cfg = LEVELS[i];
   rigs = cfg.rigs.map((r, k) => ({
