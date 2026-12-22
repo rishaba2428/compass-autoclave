@@ -113,6 +113,87 @@ function aimAt(x, y) {
 }
 
 
+function win() { mode = 'won'; }
+function lose(r) { mode = 'lost'; }
+function fire() {
+  if (mode !== 'playing') return;
+  const rig = rigs[active];
+  const ang = norm(rig.aim + rig.decl);
+  fired++;
+  // steam jet along needle
+  for (let i = 0; i < 12; i++) {
+    const a = rad(ang), d = 40 + i * 9;
+    parts.push({ x: rig.x + Math.sin(a) * d, y: rig.y - Math.cos(a) * d,
+      vx: Math.sin(a) * 40 + rnd(-15, 15), vy: -Math.cos(a) * 40 + rnd(-15, 15),
+      life: rnd(0.25, 0.5), max: 0.5, r: rnd(3, 6), col: 'rgba(255,255,255,' });
+  }
+  tone(130, 0.09, 'sine', 0.03);
+  if (grace > 0) return;
+
+  let best = null, bd = 1e9;
+  for (const tr of trays) {
+    if (tr.done || tr.rig !== active) continue;
+    const d = Math.abs(angDiff(ang, rig.angles[tr.idx]));
+    if (d <= cfg.tol && d < bd) { bd = d; best = tr; }
+  }
+  if (!best) {
+    penalty(0.6, 'No tray in line', rig.x, rig.y - 60);
+    breakCombo(); tone(240, 0.12, 'square', 0.04);
+    return;
+  }
+  const v = valvePos(rig, best.idx);
+  if (best.blocked) {
+    penalty(1, 'Storm-blocked', v.x, v.y - 50);
+    breakCombo(); tone(200, 0.15, 'square', 0.05);
+    return;
+  }
+  if (best.p >= best.lo && best.p <= best.hi) clean(best, v);
+  else rupture(best, v, best.p > best.hi ? 'Overpressure' : 'Underpressure');
+}
+
+function breakCombo() { combo = 0; chainT = 0; }
+
+function penalty(sec, label, x, y) {
+  timeLeft -= sec; flash = 0.25; flashCol = COL.danger;
+  addFloat(x, y, `${label}  −${sec.toFixed(1)}s`, COL.danger, 16);
+}
+
+function clean(tr, v) {
+  const ct = cycleTarget();
+  const isCycle = ct === tr;
+  const mid = (tr.lo + tr.hi) / 2;
+  const perfect = Math.abs(tr.p - mid) < cfg.band * 0.2;
+  combo++; bestCombo = Math.max(bestCombo, combo); chainT = cfg.chain;
+  const bonus = cfg.bonusBase + 0.35 * Math.min(combo, 8) + (isCycle ? 1 : 0) + (perfect ? 0.5 : 0);
+  timeLeft = Math.min(cfg.maxTime, timeLeft + bonus);
+  score += 100 + combo * 25 + (isCycle ? 50 : 0) + (perfect ? 50 : 0);
+  sterilized++;
+  tr.done = true; tr.doneT = 0; tr.burst = false;
+  lastRig = tr.rig; lastIdx = tr.idx;
+  addFloat(v.x, v.y - 52, `+${bonus.toFixed(1)}s`, COL.safe, 22);
+  let row = 1;
+  if (combo > 1) addFloat(v.x, v.y - 52 - 22 * row++, `Chain ×${combo}`, COL.brassDark, 16);
+  if (isCycle) addFloat(v.x, v.y - 52 - 22 * row++, 'Cycle bonus', COL.brassDark, 16);
+  if (perfect) addFloat(v.x, v.y - 52 - 22 * row++, 'Dead centre', COL.inkSoft, 16);
+  puff(v.x, v.y, 18, 'rgba(255,255,255,');
+  flash = 0.12; flashCol = COL.safe;
+  tone(520 + combo * 55, 0.2, 'triangle', 0.08);
+  if (isCycle) setTimeout(() => tone(780 + combo * 40, 0.15, 'triangle', 0.06), 70);
+  if (sterilized >= cfg.quota) win();
+}
+
+function rupture(tr, v, why) {
+  strikes++; breakCombo();
+  timeLeft -= 2.5;
+  tr.done = true; tr.burst = true; tr.doneT = 0; spawned--;
+  shake = 0.4; flash = 0.3; flashCol = COL.danger;
+  addFloat(v.x, v.y - 50, `${why}  −2.5s`, COL.danger, 18);
+  puff(v.x, v.y, 22, 'rgba(194,67,47,', 110);
+  tone(180, 0.35, 'sawtooth', 0.08, -110);
+  if (strikes >= cfg.strikes) lose('Too many trays ruptured. Check the gauge before you vent.');
+}
+
+
 function setupLevel(i) {
   levelIndex = i; cfg = LEVELS[i];
   rigs = cfg.rigs.map((r, k) => ({
