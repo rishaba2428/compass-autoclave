@@ -115,8 +115,85 @@ function aimAt(x, y) {
 }
 
 
-function win() { mode = 'won'; }
-function lose(r) { mode = 'lost'; }
+let primaryFn = () => {};
+function win() { mode = 'won'; endTimer = 0.9; }
+function lose(r) { mode = 'lost'; endTimer = 0.9; lose.reason = r; }
+/* ---------------------------------------------------------------- overlays */
+function overlayVisible() { return ov.root.classList.contains('show'); }
+function showOverlay(o) {
+  ov.kicker.textContent = o.kicker || '';
+  ov.title.textContent = o.title;
+  ov.body.innerHTML = o.body || '';
+  ov.stats.innerHTML = o.stats || '';
+  ov.p.textContent = o.primary.label; ov.p.onclick = o.primary.fn; primaryFn = o.primary.fn;
+  if (o.secondary) { ov.s.hidden = false; ov.s.textContent = o.secondary.label; ov.s.onclick = o.secondary.fn; }
+  else ov.s.hidden = true;
+  ov.keys.textContent = o.keys || '';
+  ov.root.classList.add('show');
+  ov.p.blur();
+}
+function hideOverlay() { ov.root.classList.remove('show'); }
+
+function statsHTML() {
+  const acc = Math.round(100 * sterilized / Math.max(1, fired));
+  return `<span>Score <b>${score}</b></span><span>Best chain <b>×${bestCombo}</b></span>` +
+         `<span>Trays <b>${sterilized}/${cfg.quota}</b></span><span>Accuracy <b>${acc}%</b></span>`;
+}
+
+function showMenu() {
+  mode = 'menu';
+  setupLevel(0); banner = 0;
+  showOverlay({
+    kicker: 'Cartographer’s sterilization rig',
+    title: 'Compass Autoclave',
+    body: 'Swing the azimuth needle onto a sealed tray and vent steam when its gauge needle is inside the <b>green safe band</b>. ' +
+          'Every clean pass adds seconds to the countdown, and chained passes add more. Vent outside the band and the tray ruptures.',
+    primary: { label: 'Begin level 1', fn: () => startLevel(0) },
+    keys: 'Aim: mouse or ←/→ (A/D). Vent: click or Space. Switch rig: 1 2 3 or Tab. Pause: P. Restart: R. Mute: M.'
+  });
+}
+
+function showWin() {
+  const last = levelIndex === LEVELS.length - 1;
+  const next = !last ? LEVELS[levelIndex + 1] : null;
+  showOverlay({
+    kicker: last ? 'All 5 charts complete' : `Level ${levelIndex + 1}/${LEVELS.length} cleared`,
+    title: last ? 'All trays sterile' : `${cfg.name} sterilized`,
+    body: last ? 'Every tray across all 5 sea charts is clean and the storms have passed. Well charted.'
+               : `Chart cleared! Next up: <b>${next.name}</b> — ${next.rigs.length} rig(s), ${next.storms} declination storm(s), ${next.quota} trays.`,
+    stats: statsHTML() + `<span>Time left <b>${Math.max(0, timeLeft).toFixed(1)}s</b></span>`,
+    primary: last ? { label: 'Play again from level 1', fn: () => startLevel(0) }
+                  : { label: `Start level ${levelIndex + 2}`, fn: () => startLevel(levelIndex + 1) },
+    secondary: { label: `Replay level ${levelIndex + 1}`, fn: () => startLevel(levelIndex) },
+    keys: 'Enter or Space continues. R replays this level.'
+  });
+}
+
+function showLose() {
+  showOverlay({
+    kicker: `Level ${levelIndex + 1} failed`,
+    title: timeLeft <= 0 ? 'Countdown expired' : 'Autoclave ruptured',
+    body: lose.reason || '',
+    stats: statsHTML(),
+    primary: { label: 'Retry level', fn: () => startLevel(levelIndex) },
+    secondary: { label: 'Main menu', fn: showMenu },
+    keys: 'Enter, Space or R restarts instantly.'
+  });
+}
+
+function togglePause() {
+  if (mode === 'playing') {
+    mode = 'paused';
+    showOverlay({
+      kicker: 'Rig on standby', title: 'Paused', body: 'Steam is holding. Gauges are frozen.',
+      primary: { label: 'Resume', fn: () => { hideOverlay(); mode = 'playing'; } },
+      secondary: { label: 'Restart level', fn: () => startLevel(levelIndex) },
+      keys: 'P or Esc to resume.'
+    });
+  } else if (mode === 'paused') { hideOverlay(); mode = 'playing'; }
+}
+
+
 function fire() {
   if (mode !== 'playing') return;
   const rig = rigs[active];
