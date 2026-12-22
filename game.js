@@ -31,6 +31,12 @@ const LEVELS = [
     rigs: [{ x: 480, y: 325, R: 175, n: 8 }],
     tol: 13, band: 28, speed: [0.8, 1.3], maxActive: 3, perRig: 3,
     spawnEvery: 1.1, lifetime: 0, storms: 0, chain: 6.5, bonusBase: 1.6
+  },
+  {
+    name: 'Driftwood Channel', quota: 14, time: 32, maxTime: 52, strikes: 3,
+    rigs: [{ x: 280, y: 325, R: 130, n: 6 }, { x: 680, y: 325, R: 130, n: 6 }],
+    tol: 11, band: 25, speed: [0.95, 1.5], maxActive: 4, perRig: 2,
+    spawnEvery: 1.0, lifetime: 18, storms: 2, chain: 5.8, bonusBase: 1.55
   }
 ];
 
