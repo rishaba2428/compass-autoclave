@@ -38,6 +38,8 @@ let levelIndex = 0, cfg = LEVELS[0];
 let rigs = [], trays = [], storms = [], parts = [], floats = [];
 let mode = 'menu', t = 0, active = 0;
 let score = 0, timeLeft = 0, strikes = 0, sterilized = 0, combo = 0, bestCombo = 0, chainT = 0;
+let lastRig = -1, lastIdx = -1, spawned = 0, spawnT = 0, fired = 0, shake = 0, flash = 0, flashCol = COL.danger, grace = 1.6, endTimer = 0, banner = 0;
+const keys = {}, mouse = { x: W / 2, y: 0, in: false };
 
 function isBlockedAt(p) {
   return storms.some(s => Math.hypot(p.x - s.x, p.y - s.y) < s.r * 0.8);
@@ -354,6 +356,73 @@ function drawTray(tr, ct) {
       ctx.fillText('fogged', v.x, v.y + 4);
     }
   }
+}
+
+
+function updateWorld(dt) {
+  t += dt;
+  for (const s of storms) {
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    const m = s.r * 0.4;
+    if (s.x < m) { s.x = m; s.vx = Math.abs(s.vx); }
+    if (s.x > W - m) { s.x = W - m; s.vx = -Math.abs(s.vx); }
+    if (s.y < 80) { s.y = 80; s.vy = Math.abs(s.vy); }
+    if (s.y > 540) { s.y = 540; s.vy = -Math.abs(s.vy); }
+  }
+  for (const rig of rigs) {
+    let target = 0;
+    for (const s of storms) {
+      if (Math.hypot(rig.x - s.x, rig.y - s.y) < s.r * 0.85) target = 11 * Math.sin(t * 1.2 + rig.id);
+    }
+    rig.decl += (target - rig.decl) * Math.min(1, dt * 5);
+  }
+  for (let i = trays.length - 1; i >= 0; i--) {
+    const tr = trays[i];
+    tr.born += dt;
+    if (tr.done) { tr.doneT += dt; if (tr.doneT > 0.5) trays.splice(i, 1); }
+  }
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.life -= dt;
+    if (p.life <= 0) { parts.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.96; p.vy *= 0.96;
+  }
+  for (let i = floats.length - 1; i >= 0; i--) {
+    const f = floats[i]; f.life -= dt; f.y -= 28 * dt;
+    if (f.life <= 0) floats.splice(i, 1);
+  }
+  shake = Math.max(0, shake - dt); flash = Math.max(0, flash - dt); banner = Math.max(0, banner - dt);
+}
+
+function updateRules(dt) {
+  const rig = rigs[active];
+  const dir = (keys['arrowright'] || keys['d'] ? 1 : 0) - (keys['arrowleft'] || keys['a'] ? 1 : 0);
+  if (dir) rig.aim = norm(rig.aim + dir * 210 * dt);
+
+  if (grace > 0) grace -= dt; else timeLeft -= dt;
+
+  for (const tr of trays) {
+    if (tr.done) continue;
+    tr.blocked = isBlockedAt(valvePos(rigs[tr.rig], tr.idx));
+    if (!tr.blocked) {
+      tr.phase += tr.speed * dt;
+      tr.p = 50 + 50 * Math.sin(tr.phase);
+      tr.age += dt;
+    }
+  }
+  if (cfg.lifetime) {
+    for (const tr of trays) {
+      if (!tr.done && tr.age > cfg.lifetime) {
+        const v = valvePos(rigs[tr.rig], tr.idx);
+        tr.done = true; tr.burst = true; tr.doneT = 0; spawned--;
+        penalty(3, 'Tray overheated', v.x, v.y - 50); breakCombo();
+        puff(v.x, v.y, 14, 'rgba(194,67,47,', 90); tone(200, 0.25, 'sawtooth', 0.06, -80);
+      }
+    }
+  }
+  if (combo > 0) { chainT -= dt; if (chainT <= 0) breakCombo(); }
+  spawnT -= dt;
+  if (spawnT <= 0) { spawnTray(); spawnT = cfg.spawnEvery; }
+  if (timeLeft <= 0 && mode === 'playing') { timeLeft = 0; lose('The countdown reached zero before the quota was sterilized.'); }
 }
 
 
