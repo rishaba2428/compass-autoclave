@@ -49,6 +49,12 @@ const LEVELS = [
     rigs: [{ x: 225, y: 405, R: 100, n: 7 }, { x: 735, y: 405, R: 100, n: 7 }, { x: 480, y: 225, R: 100, n: 7 }],
     tol: 9, band: 20, speed: [1.25, 1.95], maxActive: 5, perRig: 2,
     spawnEvery: 0.8, lifetime: 14, storms: 4, chain: 4.5, bonusBase: 1.4
+  },
+  {
+    name: 'Apex Cyclone Rig', quota: 26, time: 32, maxTime: 58, strikes: 3,
+    rigs: [{ x: 240, y: 215, R: 88, n: 6 }, { x: 720, y: 215, R: 88, n: 6 }, { x: 240, y: 430, R: 88, n: 6 }, { x: 720, y: 430, R: 88, n: 6 }],
+    tol: 8.5, band: 18, speed: [1.35, 2.1], maxActive: 6, perRig: 2,
+    spawnEvery: 0.72, lifetime: 13, storms: 5, chain: 4.2, bonusBase: 1.35
   }
 ];
 
