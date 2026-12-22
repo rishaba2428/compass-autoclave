@@ -135,6 +135,73 @@ const bg = (() => {
   return c;
 })();
 
+function drawTray(tr, ct) {
+  const rig = rigs[tr.rig], v = valvePos(rig, tr.idx);
+  let alpha = 1, sc = 1;
+  if (tr.done) { const k = tr.doneT / 0.5; alpha = 1 - k; sc = 1 + k * (tr.burst ? 0.3 : 0.5); }
+  else if (tr.born < 0.25) { sc = 0.6 + tr.born / 0.25 * 0.4; alpha = tr.born / 0.25; }
+  const inBand = !tr.blocked && tr.p >= tr.lo && tr.p <= tr.hi;
+
+  ctx.save(); ctx.translate(v.x, v.y);
+  ctx.globalAlpha = alpha * (tr.blocked ? 0.55 : 1); ctx.scale(sc, sc);
+
+  if (inBand && !tr.done) {
+    ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(47,143,107,.22)'; ctx.fill();
+  }
+  // gauge
+  const r0 = 0.75 * Math.PI, span = 1.5 * Math.PI, gr = 37;
+  ctx.lineCap = 'butt';
+  ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(20,48,63,.25)';
+  ctx.beginPath(); ctx.arc(0, 0, gr, r0, r0 + span); ctx.stroke();
+  ctx.strokeStyle = COL.safe;
+  ctx.beginPath(); ctx.arc(0, 0, gr, r0 + tr.lo / 100 * span, r0 + tr.hi / 100 * span); ctx.stroke();
+  const pa = r0 + tr.p / 100 * span;
+  ctx.strokeStyle = COL.ink; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(Math.cos(pa) * (gr - 7), Math.sin(pa) * (gr - 7));
+  ctx.lineTo(Math.cos(pa) * (gr + 7), Math.sin(pa) * (gr + 7)); ctx.stroke();
+  ctx.beginPath(); ctx.arc(Math.cos(pa) * gr, Math.sin(pa) * gr, 4.5, 0, Math.PI * 2);
+  ctx.fillStyle = inBand ? '#fff' : COL.ink; ctx.fill(); ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.5; ctx.stroke();
+
+  // tray body
+  rrect(-19, -13, 38, 26, 5); ctx.fillStyle = '#f2efe0'; ctx.fill();
+  ctx.strokeStyle = COL.ink; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = COL.brassDark; ctx.lineWidth = 1.5;
+  rrect(-13, -7, 26, 14, 3); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-13, 0); ctx.lineTo(13, 0); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fillStyle = tr.burst ? COL.danger : COL.brass; ctx.fill();
+
+  if (tr.done) {
+    ctx.beginPath(); ctx.arc(0, 0, 30 + tr.doneT * 50, 0, Math.PI * 2);
+    ctx.strokeStyle = tr.burst ? COL.danger : COL.safe; ctx.lineWidth = 3; ctx.stroke();
+  }
+  ctx.restore();
+
+  if (!tr.done) {
+    // age ring (overheat)
+    if (cfg.lifetime) {
+      const f = clamp(1 - tr.age / cfg.lifetime, 0, 1);
+      ctx.beginPath(); ctx.arc(v.x, v.y, 46, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2);
+      ctx.strokeStyle = f < 0.3 ? COL.danger : 'rgba(181,138,46,.85)'; ctx.lineWidth = 2.5; ctx.stroke();
+    }
+    // cycle marker
+    if (tr === ct) {
+      ctx.save(); ctx.translate(v.x, v.y);
+      ctx.setLineDash([6, 5]); ctx.lineDashOffset = -t * 18;
+      ctx.strokeStyle = COL.brass; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, cfg.lifetime ? 52 : 46, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]); ctx.fillStyle = COL.brassDark; ctx.font = `bold 15px ${SERIF}`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('↻', 0, -(cfg.lifetime ? 63 : 57));
+      ctx.restore();
+    }
+    if (tr.blocked) {
+      ctx.fillStyle = COL.storm; ctx.font = `italic 12px ${SERIF}`; ctx.textAlign = 'center';
+      ctx.fillText('fogged', v.x, v.y + 4);
+    }
+  }
+}
+
+
 ctx.drawImage(bg, 0, 0);
 rigs.forEach(drawRig);
 })();
