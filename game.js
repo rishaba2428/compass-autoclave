@@ -39,6 +39,55 @@ let rigs = [], trays = [], storms = [], parts = [], floats = [];
 let mode = 'menu', t = 0, active = 0;
 let score = 0, timeLeft = 0, strikes = 0, sterilized = 0, combo = 0, bestCombo = 0, chainT = 0;
 
+function isBlockedAt(p) {
+  return storms.some(s => Math.hypot(p.x - s.x, p.y - s.y) < s.r * 0.8);
+}
+function liveTrays() { return trays.filter(tr => !tr.done); }
+
+function spawnTray() {
+  const live = liveTrays();
+  if (spawned >= cfg.quota || live.length >= cfg.maxActive) return false;
+  let cand = [];
+  rigs.forEach((rig, k) => {
+    const cnt = live.filter(tr => tr.rig === k).length;
+    if (cnt < cfg.perRig) {
+      for (let i = 0; i < rig.n; i++) {
+        if (!live.some(tr => tr.rig === k && tr.idx === i)) cand.push({ k, i, cnt });
+      }
+    }
+  });
+  if (!cand.length) return false;
+  const minCnt = Math.min(...cand.map(c => c.cnt));
+  cand = cand.filter(c => c.cnt === minCnt);
+  const open = cand.filter(c => !isBlockedAt(valvePos(rigs[c.k], c.i)));
+  const pool = open.length ? open : cand;
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  const w = cfg.band, c = rnd(w / 2 + 10, 100 - w / 2 - 10);
+  const tr = {
+    rig: pick.k, idx: pick.i, lo: c - w / 2, hi: c + w / 2,
+    phase: rnd(0, Math.PI * 2), speed: rnd(cfg.speed[0], cfg.speed[1]), p: 50,
+    age: 0, blocked: false, done: false, burst: false, doneT: 0, born: 0
+  };
+  tr.p = 50 + 50 * Math.sin(tr.phase);
+  trays.push(tr); spawned++;
+  return true;
+}
+
+function cycleTarget() {
+  if (lastRig !== active || lastIdx < 0) return null;
+  const rig = rigs[active];
+  let best = null, bs = 99;
+  for (const tr of trays) {
+    if (tr.done || tr.rig !== active) continue;
+    let d = (tr.idx - lastIdx + rig.n) % rig.n;
+    if (d === 0) d = rig.n;
+    if (d < bs) { bs = d; best = tr; }
+  }
+  return best;
+}
+
+/* ------------------------------------------------------------ game actions */
+
 function setupLevel(i) {
   levelIndex = i; cfg = LEVELS[i];
   rigs = cfg.rigs.map((r, k) => ({
